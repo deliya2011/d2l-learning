@@ -47,87 +47,65 @@
 - **25 ×**：`adjust(15,23)=11` → `adjust(11,10)=4`；`adjust(20,8)=7`；`adjust(7,4)=6`，不是 3。
 - **26 √**：分布越均匀，熵越大，越不确定。
 
-## 四、编程题 1 参考代码（排序与并列名次）
+## 四、编程题 1 参考代码（KNN 分类器）
 
 ```python
-n = int(input())
-players = []
-for _ in range(n):
-    parts = input().split()
-    name = parts[0]
-    total = int(parts[2]) + int(parts[3])
-    players.append((name, total))
+def knn_predict(train_data, point, k):
+    dists = []
+    for i, (f1, f2, label) in enumerate(train_data):
+        dists.append((euclidean_distance(point, (f1, f2)), i, label))
 
-# 按总分从高到低；同分按姓名升序
-players.sort(key=lambda x: (-x[1], x[0]))
+    # 距离升序；距离相同按原顺序（稳定排序）
+    dists.sort(key=lambda t: (t[0], t[1]))
+    nearest = dists[:k]
 
-rank = 1
-i = 0
-out = []
-while i < n:
-    j = i
-    total = players[i][1]
-    while j < n and players[j][1] == total:
-        j += 1
-    for k in range(i, j):
-        out.append(f"{rank} {players[k][0]} {players[k][1]}")
-    rank += j - i
-    i = j
-print("\n".join(out))
+    counts = {}
+    for _, _, label in nearest:
+        counts[label] = counts.get(label, 0) + 1
+
+    max_c = max(counts.values())
+    candidates = [lab for lab, c in counts.items() if c == max_c]
+    if len(candidates) == 1:
+        return candidates[0]
+    # 平票：取距离最近的邻居的类别
+    return nearest[0][2]
 ```
 
 **要点**：
 
-- 排序用 `key=lambda x: (-x[1], x[0])`：负号降序，姓名升序
-- 并列名次：先找出一段同分的人（`while j < n and players[j][1] == total`），这一段共享同一个 `rank`
-- 下一名次 = 当前名次 + 这一段人数（`rank += j - i`），所以 1、2、2、4
-- 输出用 `f"{rank} {name} {total}"`
+- 每个训练样本 `(f1, f2, label)` 用已给的 `euclidean_distance(point, (f1, f2))` 算距离
+- 排序用 `(距离, 原下标)` 作 key：距离相同时保持原顺序
+- 取前 k 个统计类别，平票返回 `nearest[0][2]`（最近邻居的类别）
+- 返回整数类别
 
-## 五、编程题 2 参考代码（BFS 最短路径）
+## 五、编程题 2 参考代码（词级 Bigram）
 
 ```python
-from collections import deque
+def build_word_bigram(text: str) -> dict:
+    clean = text.lower()
+    for ch in ",.!?":
+        clean = clean.replace(ch, "")
+    words = clean.split()
 
-
-def solve():
-    n, m = map(int, input().split())
-    grid = [input().strip() for _ in range(n)]
-
-    start = end = None
-    for i in range(n):
-        for j in range(m):
-            if grid[i][j] == "S":
-                start = (i, j)
-            elif grid[i][j] == "E":
-                end = (i, j)
-
-    dist = [[-1] * m for _ in range(n)]
-    q = deque([start])
-    dist[start[0]][start[1]] = 0
-
-    while q:
-        x, y = q.popleft()
-        if (x, y) == end:
-            print(dist[x][y])
-            return
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < n and 0 <= ny < m and dist[nx][ny] == -1 and grid[nx][ny] != "#":
-                dist[nx][ny] = dist[x][y] + 1
-                q.append((nx, ny))
-    print(-1)
-
-
-solve()
+    model = {}
+    for i in range(len(words) - 1):
+        a, b = words[i], words[i + 1]
+        if a not in model:
+            model[a] = {}
+        model[a][b] = model[a].get(b, 0) + 1
+    return model
 ```
 
 **要点**：
 
-- BFS 用队列 `deque`，先入队的先出队
-- `dist` 二维数组同时承担“是否访问”和“距离”两个作用
-- 四个方向用 `(dx, dy)` 循环，边界检查 `0 <= nx < n and 0 <= ny < m`
-- 第一次弹出终点时就是最短距离
-- 队列空了还没到终点 → 输出 `-1`
+- 先 `lower()` 转小写，再 `replace` 去标点——顺序：先去标点再 split 更干净
+- `clean.split()` 按任意空白切词
+- 遍历 `range(len(words) - 1)`，取相邻两词 `(a, b)`
+- 嵌套字典：`model[a]` 不存在时先建空字典
+- **不排序、不用 set**：Python 字典保持插入顺序，后词就按首次出现顺序排
+- 内层计数用 `model[a].get(b, 0) + 1`
+
+**为什么自测样例是 `the mat the cat sat on the dog`**：随机种子 42、候选顺序是 `model["the"]` 的插入顺序（`cat`、`mat`、`dog` 等），`random.choices` 按这个顺序和权重抽，抽出的就是这一串。顺序一旦改成排序或 set，结果会变——这正是题目“注意事项”里强调的原因。
 
 ## 六、这套卷覆盖的大纲
 
@@ -150,5 +128,5 @@ solve()
 | 15 | J2-14 概率、J2-15 向量、J2-16 集合 |
 | 16 | J2-19 预处理、J2-20 标注、J2-17 问题分解 |
 | 17–26 | 概念 + 代码阅读 + 博弈/递归 + 熵 |
-| 27 | J2-12 排序、J2-09 字典、J2-10 输出格式、并列名次 |
-| 28 | J2-11 BFS、J1-13 二维列表、J2-13 调试 |
+| 27 | J1-14 两点距离、J2-12 排序、J2-09 字典、J2-11 近邻思想（KNN） |
+| 28 | J2-09 嵌套字典、J2-10 字符串处理、J2-08 random、J2-14 概率 |
