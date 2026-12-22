@@ -6,7 +6,7 @@ def word_top_k(text, k):
     # 请在此处编写代码
     text = text.lower()
     text = text.replace(",", "").replace(".", "").replace("!", "").replace("?", "")
-    words = text.split(" ")
+    words = text.split()
     counts = []
     for i in range(len(words)):
         if any(t[0] == words[i] for t in counts):
