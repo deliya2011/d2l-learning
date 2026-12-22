@@ -47,65 +47,50 @@
 - **25 ×**：`adjust(15,23)=11` → `adjust(11,10)=4`；`adjust(20,8)=7`；`adjust(7,4)=6`，不是 3。
 - **26 √**：分布越均匀，熵越大，越不确定。
 
-## 四、编程题 1 参考代码（KNN 分类器）
+## 四、编程题 1 参考代码（图像最大池化）
 
 ```python
-def knn_predict(train_data, point, k):
-    dists = []
-    for i, (f1, f2, label) in enumerate(train_data):
-        dists.append((euclidean_distance(point, (f1, f2)), i, label))
-
-    # 距离升序；距离相同按原顺序（稳定排序）
-    dists.sort(key=lambda t: (t[0], t[1]))
-    nearest = dists[:k]
-
-    counts = {}
-    for _, _, label in nearest:
-        counts[label] = counts.get(label, 0) + 1
-
-    max_c = max(counts.values())
-    candidates = [lab for lab, c in counts.items() if c == max_c]
-    if len(candidates) == 1:
-        return candidates[0]
-    # 平票：取距离最近的邻居的类别
-    return nearest[0][2]
+def max_pool2x2(image):
+    n, m = len(image), len(image[0])
+    out = []
+    for i in range(0, n, 2):
+        row = []
+        for j in range(0, m, 2):
+            row.append(max(image[i][j], image[i][j + 1],
+                           image[i + 1][j], image[i + 1][j + 1]))
+        out.append(row)
+    return out
 ```
 
 **要点**：
 
-- 每个训练样本 `(f1, f2, label)` 用已给的 `euclidean_distance(point, (f1, f2))` 算距离
-- 排序用 `(距离, 原下标)` 作 key：距离相同时保持原顺序
-- 取前 k 个统计类别，平票返回 `nearest[0][2]`（最近邻居的类别）
-- 返回整数类别
+- 步长 2：`for i in range(0, n, 2)`、`for j in range(0, m, 2)`
+- 每个 2×2 块取四个位置的最大值
+- 返回新的二维列表，不修改原矩阵
 
-## 五、编程题 2 参考代码（词级 Bigram）
+## 五、编程题 2 参考代码（词频 Top-K）
 
 ```python
-def build_word_bigram(text: str) -> dict:
+def word_top_k(text, k):
     clean = text.lower()
     for ch in ",.!?":
         clean = clean.replace(ch, "")
-    words = clean.split()
 
-    model = {}
-    for i in range(len(words) - 1):
-        a, b = words[i], words[i + 1]
-        if a not in model:
-            model[a] = {}
-        model[a][b] = model[a].get(b, 0) + 1
-    return model
+    counts = {}
+    for w in clean.split():
+        counts[w] = counts.get(w, 0) + 1
+
+    pairs = sorted(counts.items(), key=lambda x: (-x[1], x[0]))
+    return pairs[:k]
 ```
 
 **要点**：
 
-- 先 `lower()` 转小写，再 `replace` 去标点——顺序：先去标点再 split 更干净
+- 先 `lower()` 转小写，再 `replace` 去标点
 - `clean.split()` 按任意空白切词
-- 遍历 `range(len(words) - 1)`，取相邻两词 `(a, b)`
-- 嵌套字典：`model[a]` 不存在时先建空字典
-- **不排序、不用 set**：Python 字典保持插入顺序，后词就按首次出现顺序排
-- 内层计数用 `model[a].get(b, 0) + 1`
-
-**为什么自测样例是 `the mat the cat sat on the dog`**：随机种子 42、候选顺序是 `model["the"]` 的插入顺序（`cat`、`mat`、`dog` 等），`random.choices` 按这个顺序和权重抽，抽出的就是这一串。顺序一旦改成排序或 set，结果会变——这正是题目“注意事项”里强调的原因。
+- 字典统计 `counts[w] = counts.get(w, 0) + 1`
+- 排序 key `(-x[1], x[0])`：次数降序、同次数单词字典序
+- `pairs[:k]` 截断；k 大于不同词数时 Python 切片自动返回全部
 
 ## 六、这套卷覆盖的大纲
 
@@ -128,5 +113,5 @@ def build_word_bigram(text: str) -> dict:
 | 15 | J2-14 概率、J2-15 向量、J2-16 集合 |
 | 16 | J2-19 预处理、J2-20 标注、J2-17 问题分解 |
 | 17–26 | 概念 + 代码阅读 + 博弈/递归 + 熵 |
-| 27 | J1-14 两点距离、J2-12 排序、J2-09 字典、J2-11 近邻思想（KNN） |
-| 28 | J2-09 嵌套字典、J2-10 字符串处理、J2-08 random、J2-14 概率 |
+| 27 | J1-13 二维列表、J2-17 问题分解、滑动窗口式模拟（池化） |
+| 28 | J2-09 字典、J2-10 字符串、J2-12 排序、并列处理 |
