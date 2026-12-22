@@ -300,7 +300,7 @@ print(layer.weight.shape)   # (256, 20)
 | `parameters()` 收不到某些层 | 层存进了普通 list，没登记 | 2.3 |
 | 普通张量属性一直不变 | 只有 `nn.Parameter` 进优化器 | 2.4 |
 | 用 `weight.data = ...` 后优化器还在更新旧存储 | `.data` 换了指向 | 4.2 |
-| 改参数报 `a leaf Variable ...` | 忘了 `no_grad()` | 4.2 |
+| 改参数报 `RuntimeError` | 忘了 `no_grad()` | 4.2 |
 | 以为共享参数要特殊 API | 同一个层对象用两次就够 | 5 |
 | `nn.Linear(256)` 报 `TypeError` | torch 没有延后初始化 | 6 |
 
