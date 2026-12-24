@@ -17,7 +17,7 @@ print("参数个数:", len(net.parameters())) # 不能直接使用len，paramete
 print("权重个数:", sum(1 for n, p in net.named_parameters() if "weight" in n))
 
 net2 = Net()
-net2.lin.weight.data = torch.ones_like(net2.lin.weight) #.data绕过了原地操作的限制，但优化器持有的还是原来的张量，换掉后优化器可能还在更新旧储存
+net2.lin.weight.data = torch.ones_like(net2.lin.weight) #.data绕过了原地操作的限制，但优化器持有的还是原来的张量，换掉后优化器可能还在更新旧储存,生成器没有 len，应改用 sum(1 for _ in ...)）、.data =（应改用 with torch.no_grad(): weight.fill_(1.0)
 loss = net2(torch.randn(2, 4)).sum()
 loss.backward()
 print("lin.weight.grad:", net2.lin.weight.grad)
@@ -39,12 +39,12 @@ class MLP(nn.Module):
         super().__init__()
         self.hidden1 = nn.Linear(20, 64)
         self.hidden2 = nn.Linear(64, 32)
-        self.output = nn.Linear(32, 3)
+        self.out = nn.Linear(32, 3)
 
     def forward(self, x):
         x = nn.functional.relu(self.hidden1(x))
         x = nn.functional.relu(self.hidden2(x))
-        return self.output(x)
+        return self.out(x)
 
 
 class SharedMLP(nn.Module):
@@ -117,8 +117,8 @@ class StackedMLP(nn.Module):
         self.middle = nn.ModuleList([nn.Linear(h, h) for _ in range(num_hidden - 1)])
         self.out = nn.Linear(h, num_outputs)
 
-        def forward(self, x):
-            x = nn.functional.relu(self.first(x))
-            for layer in self.middle:
-                x = nn.functional.relu(layer(x))
-            return self.out(x)
+    def forward(self, x):
+        x = nn.functional.relu(self.first(x))
+        for layer in self.middle:
+            x = nn.functional.relu(layer(x))
+        return self.out(x)
