@@ -31,12 +31,12 @@ class MLP(nn.Module):
     """
 ```
 
-| 检查 | 期望 |
-|---|---|
-| 参数名 | `hidden1.weight`、`hidden1.bias`、`hidden2.weight`、`hidden2.bias`、`out.weight`、`out.bias` |
-| 参数个数 | 6 个张量 |
-| 前向 | 输入 `(2, 20)` 得到 `(2, 3)` |
-| 是 `nn.Module` 子类 | 是 |
+| 检查               | 期望                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------- |
+| 参数名              | `hidden1.weight`、`hidden1.bias`、`hidden2.weight`、`hidden2.bias`、`out.weight`、`out.bias` |
+| 参数个数             | 6 个张量                                                                                   |
+| 前向               | 输入 `(2, 20)` 得到 `(2, 3)`                                                                |
+| 是 `nn.Module` 子类 | 是                                                                                       |
 
 ## T2 共享参数
 
@@ -75,7 +75,7 @@ def count_params(net: nn.Module) -> int:
 |---|---|
 | `count_by_kind(MLP())` | `(3, 3)` |
 | `count_by_kind(SharedMLP())` | `(1, 1)` |
-| `count_params(MLP())` | `20*64 + 64 + 64*32 + 32 + 32*3 + 3` = `3411` |
+| `count_params(MLP())` | `20*64 + 64 + 64*32 + 32 + 32*3 + 3` = `3523` |
 | `count_params(SharedMLP())` | `8*8 + 8` = `72` |
 
 ## T4 自定义初始化
