@@ -138,3 +138,45 @@ def average_wait(records):
 | 三学派、混淆矩阵、半监督、过拟合表 | AI 里程碑、数据泄漏、读图（季节） | 硬件组成、存储容量、六步排序 | **F1 计算、编码拆位、二项期望、os/random/shuffle、join、sorted key、字典推导、*args、集合运算、元组解包、方差、统计图** |
 | 默认参数、dict.get、26 进制、不放回、贪心、中位数 | 闭包、浅拷贝、二进制、容斥、冒泡、random | 函数返回值、递归、格式化、散点、凯撒、math | 同上 |
 | 最大池化、词频 Top-K | 矩阵旋转、汉诺塔 | 数岛屿、班级平均分 | **螺旋方阵、银行排队** |
+
+## 八、附加题参考代码（缺失值填充）
+
+```python
+def fill_missing(table):
+    n, m = len(table), len(table[0])
+    col_avg = []
+    for j in range(m):
+        vals = [table[i][j] for i in range(n) if table[i][j] is not None]
+        col_avg.append(round(sum(vals) / len(vals), 1) if vals else None)
+    return [
+        [v if v is not None else col_avg[j] for j, v in enumerate(row)]
+        for row in table
+    ]
+```
+
+**要点**：
+
+- 先按列求均值：`vals = [table[i][j] for i in range(n) if table[i][j] is not None]`，空列填 `None` 防除零
+- `round(sum(vals)/len(vals), 1)` 保留 1 位小数
+- 再逐行重建：`None` 换成对应列的均值，其他原样保留
+- 返回新表，不修改原 `table`
+- 样例：`[[90,80,70],[None,85,75],[88,None,90]]` → `[[90,80,70],[89.0,85,75],[88,82.5,90]]`
+- 边界：全 None 的列保留 None；全 None 的表原样返回
+
+**常见错误**：
+
+- 用 `if not v` 判缺失 → 0 分的同学会被误当成缺失
+- 对全 None 列求均值 → `ZeroDivisionError`
+- 在 `table` 上原地改 → 题面要求返回新表
+
+## 九、补充：缺失值处理的知识点
+
+| 做法 | 适用 | 注意 |
+|---|---|---|
+| 均值填充 | 数值列，分布较均匀 | 受极端值影响 |
+| 中位数填充 | 数值列，有极端值 | 更稳健 |
+| 众数填充 | 类别列 | 可能放大多数类 |
+| 单独作为一类 | 类别列（one-hot 时保留"缺失"列） | 不丢信息 |
+| 删除行/列 | 缺失极少或缺失过多（如 >90%） | 会丢样本/丢特征 |
+
+缺失值填充会引入偏差，需要在“保留样本”与“不歪曲分布”之间权衡。
